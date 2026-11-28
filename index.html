@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#F4F1EA">
+  <title>DDM Audio</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg-base: #F4F1EA;
+      --bg-surface: #FFFFFF;
+      --accent-main: #3A86EF;
+      --accent-cream: #E9D8A6;
+      --accent-blue-soft: #ADE8F4;
+      --text-primary: #1D3557;
+      --text-secondary: #6C757D;
+      --capsule-bg: #101820;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      background: var(--bg-base);
+      color: var(--text-primary);
+    }
+
+    .capsule-wrapper {
+      position: fixed;
+      z-index: 2;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .mini-capsule {
+      width: 140px;
+      height: 44px;
+      padding: 0 12px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1.5px solid rgba(173, 232, 244, 0.35);
+      border-radius: 35px;
+      background: var(--capsule-bg);
+      box-shadow: 0 10px 30px rgba(29, 53, 87, 0.25), 0 0 15px rgba(58, 134, 239, 0.2);
+      color: #F8F9FA;
+      cursor: pointer;
+      transition: width 350ms cubic-bezier(0.32, 0.72, 0, 1),
+        height 350ms cubic-bezier(0.32, 0.72, 0, 1),
+        border-radius 350ms ease, padding 350ms ease;
+    }
+
+    .mini-capsule.expanded {
+      width: min(360px, calc(100vw - 32px));
+      height: 174px;
+      padding: 18px 20px;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: space-between;
+      border-radius: 30px;
+      background: rgba(16, 24, 32, 0.97);
+      cursor: default;
+    }
+
+    .capsule-compact {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .capsule-icon,
+    .exp-avatar {
+      display: grid;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-main), var(--accent-cream));
+      color: var(--text-primary);
+    }
+
+    .capsule-icon {
+      width: 28px;
+      height: 28px;
+    }
+
+    .capsule-label {
+      overflow: hidden;
+      margin: 0 8px;
+      font-size: 12px;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .capsule-wave {
+      height: 16px;
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+    }
+
+    .wave-bar {
+      width: 3px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--accent-blue-soft);
+    }
+
+    .mini-capsule.is-playing .wave-bar {
+      animation: wave 700ms infinite alternate ease-in-out;
+    }
+    .mini-capsule.is-playing .wave-bar:nth-child(2) { animation-delay: 150ms; }
+    .mini-capsule.is-playing .wave-bar:nth-child(3) { animation-delay: 300ms; }
+
+    .capsule-expanded-content {
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      animation: fade-in 220ms ease both;
+    }
+
+    .mini-capsule.expanded .capsule-compact { display: none; }
+    .mini-capsule.expanded .capsule-expanded-content { display: flex; }
+
+    .exp-header {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .exp-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      font-size: 20px;
+    }
+
+    .exp-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .exp-info h1,
+    .exp-info p {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .exp-info h1 {
+      margin-bottom: 4px;
+      color: #F8F9FA;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .exp-info p {
+      color: var(--accent-blue-soft);
+      font-size: 12px;
+    }
+
+    .icon-button,
+    .action-btn {
+      display: grid;
+      flex: 0 0 auto;
+      place-items: center;
+      border: 0;
+      color: #F8F9FA;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .icon-button {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: transparent;
+      color: #A0AAB2;
+      font-size: 19px;
+    }
+
+    .exp-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .action-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: transparent;
+      font-size: 18px;
+    }
+
+    .action-btn.main-play {
+      background: var(--accent-main);
+      box-shadow: 0 4px 12px rgba(58, 134, 239, 0.4);
+    }
+
+    .icon-button:focus-visible,
+    .action-btn:focus-visible,
+    .btn-import:focus-visible {
+      outline: 3px solid var(--accent-blue-soft);
+      outline-offset: 3px;
+    }
+
+    .instruction-card {
+      width: min(420px, 100%);
+      padding: 30px 24px;
+      border: 1px solid rgba(58, 134, 239, 0.15);
+      border-radius: 20px;
+      background: var(--bg-surface);
+      box-shadow: 0 8px 30px rgba(58, 134, 239, 0.08);
+      text-align: center;
+    }
+
+    .instruction-card h2 {
+      margin-bottom: 8px;
+      font-size: 20px;
+    }
+
+    .instruction-card p {
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .btn-import {
+      min-height: 44px;
+      margin-top: 18px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--accent-main);
+      color: white;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .track-count {
+      min-height: 18px;
+      margin-top: 10px;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    #audioInput { display: none; }
+
+    @keyframes wave {
+      from { height: 4px; }
+      to { height: 14px; }
+    }
+
+    @keyframes fade-in {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @media (max-width: 360px) {
+      .instruction-card { padding: 26px 18px; }
+      .mini-capsule.expanded { padding: 16px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="capsule-wrapper">
+    <section class="mini-capsule" id="miniCapsule" aria-label="Pemutar DDM Audio">
+      <button class="capsule-compact" id="capsuleToggle" type="button" aria-expanded="false" aria-controls="capsuleExpanded">
+        <span class="capsule-icon" aria-hidden="true">♫</span>
+        <span class="capsule-label">DDM Audio</span>
+        <span class="capsule-wave" aria-hidden="true">
+          <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
+        </span>
+      </button>
+
+      <div class="capsule-expanded-content" id="capsuleExpanded">
+        <div class="exp-header">
+          <div class="exp-avatar" aria-hidden="true">♫</div>
+          <div class="exp-info">
+            <h1 id="trackTitle">Belum ada lagu</h1>
+            <p id="trackArtist">Pilih file audio untuk mulai</p>
+          </div>
+          <button class="icon-button" id="closeCapsule" type="button" aria-label="Tutup kontrol">⌃</button>
+        </div>
+
+        <div class="exp-actions" aria-label="Kontrol pemutaran">
+          <button class="action-btn" id="previousTrack" type="button" aria-label="Lagu sebelumnya">|◀</button>
+          <button class="action-btn main-play" id="playPause" type="button" aria-label="Putar" disabled>▶</button>
+          <button class="action-btn" id="nextTrack" type="button" aria-label="Lagu berikutnya">▶|</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <main class="instruction-card">
+    <h2>DDM Audio</h2>
+    <p>Ketuk kapsul untuk membuka kontrol pemutar. Pilih file audio dari perangkat untuk memutar, menjeda, atau berpindah lagu.</p>
+    <button class="btn-import" id="chooseAudio" type="button">Pilih File Audio</button>
+    <p class="track-count" id="trackCount" aria-live="polite">Belum ada file audio</p>
+    <input id="audioInput" type="file" accept="audio/*" multiple>
+  </main>
+
+  <audio id="audioPlayer" preload="metadata"></audio>
+
+  <script>
+    const capsule = document.getElementById('miniCapsule');
+    const capsuleToggle = document.getElementById('capsuleToggle');
+    const closeCapsule = document.getElementById('closeCapsule');
+    const audioInput = document.getElementById('audioInput');
+    const audioPlayer = document.getElementById('audioPlayer');
+    const playPauseButton = document.getElementById('playPause');
+    const trackTitle = document.getElementById('trackTitle');
+    const trackArtist = document.getElementById('trackArtist');
+    const trackCount = document.getElementById('trackCount');
+    const tracks = [];
+    let activeTrack = -1;
+
+    function setExpanded(expanded) {
+      capsule.classList.toggle('expanded', expanded);
+      capsuleToggle.setAttribute('aria-expanded', String(expanded));
+    }
+
+    function setTrack(index) {
+      if (index < 0 || index >= tracks.length) return;
+      activeTrack = index;
+      const track = tracks[activeTrack];
+      audioPlayer.src = track.url;
+      trackTitle.textContent = track.name;
+      trackArtist.textContent = 'File lokal';
+      trackCount.textContent = `${tracks.length} file audio tersedia`;
+    }
+
+    async function togglePlayback() {
+      if (activeTrack < 0) {
+        audioInput.click();
+        return;
+      }
+
+      if (audioPlayer.paused) {
+        try {
+          await audioPlayer.play();
+        } catch (error) {
+          trackArtist.textContent = 'Tidak dapat memutar file audio ini';
+          console.error('Gagal memutar audio:', error);
+        }
+      } else {
+        audioPlayer.pause();
+      }
+    }
+
+    function moveTrack(step) {
+      if (tracks.length < 1) {
+        audioInput.click();
+        return;
+      }
+      const nextIndex = (activeTrack + step + tracks.length) % tracks.length;
+      audioPlayer.pause();
+      setTrack(nextIndex);
+      togglePlayback();
+    }
+
+    capsuleToggle.addEventListener('click', () => {
+      setExpanded(!capsule.classList.contains('expanded'));
+    });
+
+    closeCapsule.addEventListener('click', () => setExpanded(false));
+    document.getElementById('chooseAudio').addEventListener('click', () => audioInput.click());
+    playPauseButton.addEventListener('click', togglePlayback);
+    document.getElementById('previousTrack').addEventListener('click', () => moveTrack(-1));
+    document.getElementById('nextTrack').addEventListener('click', () => moveTrack(1));
+
+    audioInput.addEventListener('change', () => {
+      for (const file of audioInput.files) {
+        if (!file.type.startsWith('audio/')) continue;
+        tracks.push({ name: file.name.replace(/\.[^.]+$/, '') || file.name, url: URL.createObjectURL(file) });
+      }
+      if (tracks.length > 0) {
+        if (activeTrack < 0) setTrack(0);
+        else trackCount.textContent = `${tracks.length} file audio tersedia`;
+        playPauseButton.disabled = false;
+        setExpanded(true);
+      }
+      audioInput.value = '';
+    });
+
+    audioPlayer.addEventListener('play', () => {
+      capsule.classList.add('is-playing');
+      playPauseButton.textContent = 'Ⅱ';
+      playPauseButton.setAttribute('aria-label', 'Jeda');
+      trackArtist.textContent = 'Sedang diputar';
+    });
+
+    audioPlayer.addEventListener('pause', () => {
+      capsule.classList.remove('is-playing');
+      playPauseButton.textContent = '▶';
+      playPauseButton.setAttribute('aria-label', 'Putar');
+      if (activeTrack >= 0) trackArtist.textContent = 'Dijeda';
+    });
+
+    audioPlayer.addEventListener('ended', () => {
+      if (tracks.length > 1) moveTrack(1);
+    });
+
+    document.addEventListener('click', event => {
+      if (!capsule.contains(event.target)) setExpanded(false);
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') setExpanded(false);
+    });
+
+    window.addEventListener('beforeunload', () => {
+      for (const track of tracks) URL.revokeObjectURL(track.url);
+    });
+  </script>
+</body>
+</html>
